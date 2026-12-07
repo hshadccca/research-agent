@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232f6f5e'/%3E%3Ctext x='16' y='22.5' font-size='18' text-anchor='middle' fill='white' font-family='sans-serif'%3E%E7%A0%94%3C/text%3E%3C/svg%3E">
+<title>研读 · 研究助手</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="side">
+    <div class="brand"><span class="mark">研</span><span>研读</span></div>
+    <div class="proj" id="proj">
+      <button class="proj-btn" id="projBtn"><span class="proj-label">项目</span><span class="proj-name" id="projName"></span><i data-i="chev"></i></button>
+      <div class="proj-menu" id="projMenu" hidden></div>
+    </div>
+    <button class="new-btn" id="newBtn"><i data-i="plus"></i>新研究</button>
+    <nav class="nav">
+      <a href="#/notes" data-nav="notes"><i data-i="note"></i>笔记<span class="count" id="noteCount"></span></a>
+      <a href="#/write" data-nav="write"><i data-i="pen"></i>写作<span class="count" id="draftCount"></span></a>
+      <a href="#/library" data-nav="library"><i data-i="folder"></i>资料库<span class="badge-new" id="libNew" hidden></span><span class="count" id="libCount"></span></a>
+    </nav>
+    <div class="side-label">最近的研究</div>
+    <div class="threads" id="threads"></div>
+    <button class="side-foot" id="settingsBtn"><i data-i="gear"></i>设置</button>
+  </aside>
+
+  <main class="main">
+    <!-- 对话 -->
+    <section class="view" id="view-chat">
+      <header class="topbar">
+        <div class="top-title" id="chatTitle"></div>
+        <div class="pop-wrap" id="exportWrap" hidden>
+          <button class="icon-btn" id="exportBtn" title="导出这段对话"><i data-i="download"></i></button>
+          <div class="pop-menu" id="exportMenu" hidden>
+            <button data-export="docx"><i data-i="word"></i><span>导出 Word<em>出处变成脚注</em></span></button>
+            <button data-export="md"><i data-i="file"></i><span>导出 Markdown<em>保留「来源」原文</em></span></button>
+          </div>
+        </div>
+        <button class="icon-btn" id="panelBtn" title="右侧栏：原文与研究过程"><i data-i="panel"></i></button>
+      </header>
+      <div class="scroll" id="scroll">
+        <div class="empty" id="empty">
+          <h1>想研究什么？</h1>
+          <p>我会先翻你的资料库，不够再上网查，读完原文后给出带出处的结论，还能整理成笔记。</p>
+          <div class="banner" id="setupBanner" hidden></div>
+          <div class="chips" id="chips"></div>
+        </div>
+        <div class="conv" id="conv"></div>
+      </div>
+      <div class="composer-wrap">
+        <form class="composer" id="composer">
+          <div class="attach-list" id="attachList" hidden></div>
+          <div class="composer-row">
+          <button type="button" class="attach-btn" id="attachBtn" title="添加文件：放进资料库的「拖进来的」文件夹，助手就能读。也可以直接把文件拖进来"><i data-i="clip"></i></button>
+          <input type="file" id="attachInput" multiple hidden>
+          <textarea id="input" rows="1" placeholder="问一个问题，或交代一项研究任务…"></textarea>
+          <button type="submit" class="send" id="sendBtn" title="发送 (Enter)"><i data-i="up"></i></button>
+          <button type="button" class="send stop" id="stopBtn" title="停止" hidden><i data-i="stop"></i></button>
+          </div>
+        </form>
+        <div class="drop-mask" id="dropMask" hidden><div><i data-i="clip"></i>松开，放进资料库的「拖进来的」文件夹</div></div>
+        <div class="hint">Enter 发送 · Shift + Enter 换行 · 文件可以直接拖进来</div>
+      </div>
+    </section>
+
+    <!-- 笔记 -->
+    <section class="view" id="view-notes" hidden>
+      <div class="split">
+        <div class="list-col">
+          <div class="col-head">
+            <h2>笔记</h2>
+            <div class="search"><i data-i="search"></i><input id="noteSearch" placeholder="搜索笔记"></div>
+          </div>
+          <div class="note-list" id="noteList"></div>
+        </div>
+        <div class="read-col" id="noteRead"></div>
+      </div>
+    </section>
+
+    <!-- 写作 -->
+    <section class="view" id="view-write" hidden>
+      <div class="split write-split">
+        <div class="list-col">
+          <div class="col-head">
+            <h2>写作</h2>
+            <button class="btn sm" id="draftNew"><i data-i="plus"></i>新稿子</button>
+          </div>
+          <div class="note-list" id="draftList"></div>
+        </div>
+        <div class="write-col" id="writeCol">
+          <div class="blank" id="writeBlank"><div><i data-i="pen"></i><div>在这里写稿子。写完点「核对」，逐句查资料库和笔记里有没有依据；有依据的句子能一键加上出处，最后导出 Word，出处变成脚注。</div><button class="btn primary" id="draftNew2"><i data-i="plus"></i>新建稿子</button></div></div>
+          <div class="w-main" id="writeMain" hidden>
+            <header class="w-head">
+              <input class="w-title" id="wTitle" maxlength="80" spellcheck="false" title="改名：直接改这里">
+              <div class="tabs" id="wModes">
+                <button class="tab on" data-mode="edit">编辑</button>
+                <button class="tab" data-mode="check">核对结果</button>
+              </div>
+              <span class="w-saved" id="wSaved"></span>
+              <button class="btn sm primary" id="wCheck"><i data-i="check"></i><span>核对</span></button>
+              <button class="btn sm" id="wAssist" disabled title="先选中一段文字：只为这一段找依据，并按资料给出改写"><i data-i="search"></i><span class="lbl">找依据</span></button>
+              <button class="btn sm" id="wExport" title="导出 Word：[1] 这样的角标变成脚注"><i data-i="word"></i><span class="lbl">导出 Word</span></button>
+              <button class="icon-btn" id="wDel" title="删除这篇稿子"><i data-i="trash"></i></button>
+              <button class="icon-btn" id="wPane" title="右侧栏：原文与核对"><i data-i="panel"></i></button>
+            </header>
+            <div class="w-bar" id="wBar" hidden></div>
+            <div class="w-body">
+              <textarea class="w-text" id="wText" spellcheck="false" placeholder="写点什么。标题用 # 开头，列表用 - 开头。"></textarea>
+              <div class="w-check" id="wCheckView" hidden></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 资料库 -->
+    <section class="view" id="view-library" hidden>
+      <div class="page">
+        <div class="page-head">
+          <div>
+            <h2>资料库</h2>
+            <div class="sub" id="libRoot"></div>
+            <div class="sub" id="libWatch"></div>
+          </div>
+          <div class="actions">
+            <button class="btn" id="libOpen"><i data-i="external"></i>打开文件夹</button>
+            <button class="btn primary" id="libChange"><i data-i="folder"></i>更换文件夹</button>
+          </div>
+        </div>
+        <form class="clip" id="clipForm">
+          <i data-i="globe"></i><input id="clipUrl" type="url" spellcheck="false" placeholder="粘贴网址，把网页正文剪藏进这个项目（存成笔记，能检索、能引用）">
+          <button class="btn sm primary" id="clipBtn">剪藏</button>
+        </form>
+        <div class="clip-msg" id="clipMsg" hidden></div>
+        <div class="recent" id="libRecent" hidden></div>
+        <div class="lib-bar">
+          <div class="search wide"><i data-i="search"></i><input id="libSearch" placeholder="按文件名筛选"></div>
+          <div class="idx" id="idxStatus"></div>
+        </div>
+        <div class="file-table" id="libTable"></div>
+      </div>
+    </section>
+  </main>
+
+  <aside class="panel" id="panel">
+    <div class="pane-grip" id="paneGrip" title="拖动调整宽度"></div>
+    <div class="pane-head">
+      <div class="tabs" id="paneTabs">
+        <button class="tab" id="tabDoc" hidden>原文</button>
+        <button class="tab" id="tabProc">研究过程</button>
+        <button class="tab" id="tabCheck" hidden>核对</button>
+      </div>
+      <button class="icon-btn" id="paneClose" title="收起右侧栏"><i data-i="panel"></i></button>
+    </div>
+    <div class="panel-inner" id="panelBody"></div>
+    <div class="panel-inner" id="checkBody" hidden></div>
+    <div class="reader" id="reader" hidden>
+      <div class="rd-head">
+        <div class="rd-t"><h3 id="rdTitle"></h3><div class="sub" id="rdSub"></div></div>
+        <button class="icon-btn" id="rdClose" title="关闭这份原文"><i data-i="x"></i></button>
+      </div>
+      <div class="rd-actions">
+        <button class="btn sm" id="rdTeach" title="让助手从头讲清这份文件，最后出题考你"><i data-i="book"></i>讲给我听</button>
+        <button class="btn sm" id="rdOpen"><i data-i="external"></i>用默认程序打开</button>
+        <button class="btn sm" id="rdNote" hidden><i data-i="note"></i>在笔记里打开</button>
+      </div>
+      <pre class="pv-text" id="rdText" tabindex="-1"></pre>
+    </div>
+  </aside>
+</div>
+
+<!-- 设置 -->
+<dialog class="modal" id="settingsDlg">
+  <form method="dialog" class="modal-body" id="settingsForm">
+    <div class="modal-head"><h3>设置</h3><button class="icon-btn" value="cancel" formnovalidate><i data-i="x"></i></button></div>
+
+    <div class="group-title">检索</div>
+    <div class="group">
+      <div class="field-note">资料库文件夹跟着项目走：在侧栏顶部的项目菜单里点「项目设置」修改。</div>
+      <label class="row-switch"><span><b>语义检索</b><em>按意思找资料，换了说法也能找到。首次开启会下载约 96MB 的本地模型，资料不会上传。</em></span>
+        <input type="checkbox" id="fSem" class="switch"></label>
+      <label class="row-switch"><span><b>识别图片和扫描件里的文字</b><em id="ocrNote">用系统的文字识别（Windows、macOS 自带，Linux 用 tesseract），在本机运行、不花钱。扫描版 PDF、架构图、截图里的字能被检索到；识别可能有错字，要紧处助手会看原图。</em></span>
+        <input type="checkbox" id="fOcr" class="switch"></label>
+    </div>
+
+    <div class="group-title">安全与隐私</div>
+    <div class="group">
+      <div class="field-note">管的是「交给模型的那一份」：右侧原文、本地文件始终不变，引用核对也用原文。</div>
+      <div class="row-field"><span>危险请求</span><div class="presets" id="guardModePresets"></div></div>
+      <div class="field-note" id="guardModeNote"></div>
+      <div class="row-field"><span>敏感信息</span><div class="presets" id="piiModePresets"></div></div>
+      <div class="field-note" id="piiModeNote"></div>
+      <label class="row-switch"><span><b>导出时脱敏</b><em>导出对话、稿子时把身份证、手机号等掩码；要原文可以在导出地址后加 ?redact=false。</em></span>
+        <input type="checkbox" id="fExportRedact" class="switch"></label>
+      <label class="row-switch"><span><b>请求幂等</b><em>同一句话重发只执行一次，重复请求回放上次结果，避免双击或网络重试产生两轮。</em></span>
+        <input type="checkbox" id="fIdem" class="switch"></label>
+      <label class="row-field"><span>关联强度阈值</span><input name="support_min" id="fSupportMin" type="number" min="0" max="1" step="0.05"></label>
+      <div class="field-note">回答里的结论和引用原文有多像，低于这个值就标「关联弱」。0.30 只抓明显不相关，调高更严。</div>
+    </div>
+
+    <div class="group-title">模型</div>
+    <div class="group">
+      <div class="presets" id="presets"></div>
+      <div class="row-field"><span>接口格式</span><div class="presets" id="formatPresets"></div></div>
+      <div class="field-note" id="formatNote"></div>
+      <div class="row-field" id="tstyleRow"><span>思考开关</span><div class="presets" id="tstylePresets"></div></div>
+      <div class="field-note" id="tstyleNote"></div>
+      <label class="row-field"><span>接口地址</span><input name="base_url" id="fBase" spellcheck="false"></label>
+      <label class="row-field"><span>API Key</span><input name="api_key" id="fKey" type="password" autocomplete="off" spellcheck="false"></label>
+      <label class="row-field"><span>模型</span><input name="model" id="fModel" spellcheck="false"></label>
+      <div class="row-field"><span></span><div class="test-row"><button type="button" class="btn sm" id="testConn">测试连接</button><span class="test-note" id="testNote">用上面填的地址、Key 和模型发一句话试试，只花几个 token，不会保存。</span></div></div>
+      <div class="row-field"><span>思考深度</span><div class="presets" id="thinkPresets"></div></div>
+      <div class="field-note" id="thinkNote"></div>
+      <label class="row-field"><span>识图模型</span><input name="vision_model" id="fVision" spellcheck="false" placeholder="留空：用上面的模型直接看图"></label>
+      <div class="field-note">资料里的扫描页、流程图、截图要靠模型看图。上面的模型看不了图时（比如纯文本模型），填同一个接口下能看图的模型名，由它把图转成文字。</div>
+      <label class="row-switch"><span><b>引用没读过时自动补读</b><em>回答里引用了本对话没看过的位置时，自动让助手补读原文，再把回答完整重写一遍。每轮最多补一次，会多花一次 token。</em></span>
+        <input type="checkbox" id="fAutoFix" class="switch"></label>
+      <label class="row-field"><span>最多工具轮数</span><input name="max_rounds" id="fRounds" type="number" min="3" max="100"></label>
+      <label class="row-field"><span>单价</span>
+        <div class="inline">
+          <span class="mini"><em>输入</em><input name="price_in" id="fPriceIn" type="number" min="0" step="0.01" placeholder="元/百万 token"></span>
+          <span class="mini"><em>缓存命中</em><input name="price_cached" id="fPriceCached" type="number" min="0" step="0.01" placeholder="元/百万 token"></span>
+          <span class="mini"><em>输出</em><input name="price_out" id="fPriceOut" type="number" min="0" step="0.01" placeholder="元/百万 token"></span>
+        </div>
+      </label>
+      <div class="field-note">填了单价才会估算花费，不填就只显示 token 数。各家价格不同，按你实际购买的价格填。同一轮里重复发给模型的前文会命中接口缓存，按「缓存命中」的单价计费，一般比输入便宜得多；这项不填就按输入单价算，估得偏高。</div>
+      <div class="field-note"><span id="keyNote"></span></div>
+    </div>
+
+    <div class="group-title">联网搜索</div>
+    <div class="group">
+      <div class="presets" id="searchPresets"></div>
+      <label class="row-field" id="searchKeyRow"><span>搜索 Key</span><input id="fSearchKey" type="password" autocomplete="off" spellcheck="false"></label>
+      <div class="field-note" id="searchNote"></div>
+    </div>
+
+    <div class="group-title">接入其他 AI（MCP）</div>
+    <div class="group">
+      <div class="field-note">Claude Code、Claude 桌面版、Cursor 等支持 MCP 的 AI 可以检索、阅读当前项目的资料和笔记，引用的行号和这里一致。研读要开着。</div>
+      <div class="row-field"><span>地址</span><div class="mcp-url"><code id="mcpUrl"></code>
+        <button type="button" class="btn" data-mcp="claude_code" title="在终端里运行这条命令">复制 Claude Code 命令</button>
+        <button type="button" class="btn" data-mcp="desktop" title="并进 claude_desktop_config.json 的 mcpServers，重启桌面版">复制桌面版配置</button></div></div>
+      <label class="row-switch"><span><b>允许它们让研读用模型</b><em>开着时，对方可以让研读替它研究问题、逐句核对一段文字，花的是上面模型的费用，对话会出现在左侧列表里。检索和阅读资料不花钱，不受这个开关影响。</em></span>
+        <input type="checkbox" id="fMcpModel" class="switch"></label>
+    </div>
+
+    <div class="group-title">数据备份</div>
+    <div class="group">
+      <div class="field-note">每天自动把对话、笔记、稿子、项目和设置打包存一份，留最近 7 份。缓存、索引和模型能重新生成，不备份；资料库文件夹是你自己的文件，也不备份。</div>
+      <label class="row-field"><span>备份文件夹</span>
+        <div class="inline">
+          <input id="fBackupDir" spellcheck="false" placeholder="留空：放在研读的数据文件夹里（data\backups）">
+          <button type="button" class="btn" id="backupPick">选择…</button>
+        </div>
+      </label>
+      <div class="field-note">默认和数据放在同一块硬盘上，防得住误删，防不住硬盘坏。选一个网盘的同步文件夹（OneDrive、坚果云、百度网盘同步盘等），备份会跟着传上去。换了文件夹，旧文件夹里的备份留着不动。</div>
+      <label class="row-switch"><span><b>备份包加密</b><em>用系统钥匙串加密（Windows DPAPI），换电脑或换账号解不开。恢复：关掉研读，运行 restore_backup.py。没有钥匙串时退回普通 zip。</em></span>
+        <input type="checkbox" id="fBackupEncrypt" class="switch"></label>
+      <div class="row-field"><span>上次备份</span><div class="test-row"><span class="test-note" id="backupNote">—</span>
+        <button type="button" class="btn sm" id="backupNow">立即备份</button>
+        <button type="button" class="btn sm ghost" id="backupOpen">打开备份文件夹</button></div></div>
+    </div>
+
+    <div class="form-error" id="settingsErr" hidden></div>
+    <div class="modal-foot">
+      <button type="button" class="btn ghost" id="diagBtn" title="导出调用日志与状态，不含资料原文与 API Key">导出诊断包</button>
+      <button class="btn" value="cancel" formnovalidate>取消</button>
+      <button class="btn primary" id="saveSettings" value="default">保存</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- 首次使用向导：连上模型 → 选资料 → 问第一个问题（welcome.js） -->
+<dialog class="modal" id="welcomeDlg">
+  <div class="modal-body">
+    <div class="modal-head"><h3>开始使用研读</h3><button type="button" class="icon-btn" data-w-later><i data-i="x"></i></button></div>
+    <ol class="w-steps" id="wSteps"><li>连上模型</li><li>选资料</li><li>问第一个问题</li></ol>
+
+    <section class="w-step" data-step="model">
+      <p class="w-lead">研读用你自己的大模型账号读资料、写回答。选一家服务，粘贴它的 API Key。</p>
+      <div class="group">
+        <div class="presets" id="wPresets"></div>
+        <div class="row-field"><span>接口格式</span><div class="presets" id="wFormats"></div></div>
+        <label class="row-field"><span>接口地址</span><input id="wBase" spellcheck="false"></label>
+        <label class="row-field"><span>API Key</span><input id="wKey" type="password" autocomplete="off" spellcheck="false"></label>
+        <label class="row-field"><span>模型</span><input id="wModel" spellcheck="false"></label>
+        <div class="row-field"><span></span><div class="test-row"><button type="button" class="btn sm" id="wTest">测试连接</button><span class="test-note" id="wTestNote"></span></div></div>
+      </div>
+      <div class="field-note">Key 只保存在这台电脑上，并且加密。还没有 Key 的话，到服务商的网站注册，在控制台里创建一个。</div>
+      <div class="modal-foot"><button type="button" class="btn ghost" data-w-later>以后再说</button><button type="button" class="btn primary" id="wSave" disabled>保存，下一步</button></div>
+    </section>
+
+    <section class="w-step" data-step="library" hidden>
+      <p class="w-lead">研读只从你给的资料里找答案，每条结论都标出处，精确到第几行。</p>
+      <button type="button" class="w-choice" id="wSample"><b>先用示例资料试试</b><span>一套虚构的社区图书馆资料：年度报告、读者调查、会议纪要（Word）、季度统计表。不用准备，马上就能问。</span></button>
+      <button type="button" class="w-choice" id="wMine"><b>用我自己的资料文件夹</b><span>选一个放 PDF、Word、Excel、PPT、Markdown 的文件夹，子文件夹也算。研读只读，不改里面的文件。</span></button>
+      <div class="form-error" id="wErr" hidden></div>
+      <div class="modal-foot"><button type="button" class="btn ghost" data-w-go="model">上一步</button></div>
+    </section>
+
+    <section class="w-step" data-step="ask" hidden>
+      <p class="w-lead" id="wAskLead"></p>
+      <div class="w-questions" id="wQuestions"></div>
+      <div class="field-note">以后在「设置」里换模型；在左上角的项目菜单里新建项目、换资料文件夹。</div>
+      <div class="modal-foot"><button type="button" class="btn ghost" data-w-later>我自己来问</button></div>
+    </section>
+  </div>
+</dialog>
+
+<!-- 项目 -->
+<dialog class="modal" id="projectDlg">
+  <form class="modal-body" id="projectForm">
+    <div class="modal-head"><h3 id="pjTitle">新建项目</h3><button type="button" class="icon-btn" id="pjCancelX" formnovalidate><i data-i="x"></i></button></div>
+    <div class="group">
+      <label class="row-field"><span>名称</span><input id="pjName" maxlength="40" placeholder="例如：示例资料、我的课题" spellcheck="false"></label>
+      <label class="row-field">
+        <span>资料库</span>
+        <div class="inline">
+          <input id="pjLib" spellcheck="false" placeholder="选择放这个项目资料的文件夹">
+          <button type="button" class="btn" id="pjPick">选择…</button>
+        </div>
+      </label>
+      <div class="field-note">每个项目有自己的资料库、研究记录和笔记，互不混在一起。支持 md、txt、pdf、docx、html、csv 等，子文件夹也会被检索。助手只读不改。</div>
+    </div>
+    <div class="form-error" id="pjErr" hidden></div>
+    <div class="modal-foot">
+      <button type="button" class="btn ghost danger" id="pjDel">删除项目</button>
+      <span class="pj-stats" id="pjStats"></span>
+      <button type="button" class="btn" id="pjCancel">取消</button>
+      <button type="submit" class="btn primary" id="pjSave">新建并切换</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toasts" id="toasts"></div>
+
+<script src="/static/md.js"></script>
+<script type="module" src="/static/js/main.js"></script>
+</body>
+</html>
